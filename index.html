@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smash or Pass 💚</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--pink:#2dff78;--pink2:#6bffab;--bg:#000d08;--card:#001e16;--card2:#002a1e;--border:rgba(45,255,120,0.22);--text:#e6fff0;--muted:#507a60;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Nunito',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse at 15% 10%,rgba(45,255,120,0.15) 0%,transparent 55%),
+             radial-gradient(ellipse at 85% 90%,rgba(0,180,80,0.1) 0%,transparent 50%);}
+
+#banner{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;align-items:center;
+  justify-content:center;gap:10px;padding:10px 20px;font-size:13px;font-weight:700;
+  transition:transform .5s,opacity .5s;}
+#banner.hide{transform:translateY(-110%);opacity:0;pointer-events:none;}
+#banner.ok{background:linear-gradient(90deg,#0a2a14,#0f3a1c,#0a2a14);border-bottom:1px solid rgba(48,209,88,.3);color:#30d158;}
+#banner.err{background:linear-gradient(90deg,#2a0a10,#3d0f18,#2a0a10);border-bottom:1px solid rgba(255,69,58,.3);color:#ff453a;}
+.bdot{width:8px;height:8px;border-radius:50%;}
+#banner.ok .bdot{background:#30d158;box-shadow:0 0 7px #30d158;animation:blnk 1.5s infinite;}
+#banner.err .bdot{background:#ff453a;box-shadow:0 0 7px #ff453a;}
+@keyframes blnk{0%,100%{opacity:1}50%{opacity:.3}}
+
+.screen{display:none;min-height:100vh;position:relative;z-index:1;}
+.screen.active{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;padding-top:60px;}
+
+.logo{font-family:'Bebas Neue',sans-serif;font-size:clamp(60px,13vw,110px);letter-spacing:6px;line-height:.9;text-align:center;
+  background:linear-gradient(135deg,#2dff78 0%,#6bffab 45%,#b3ffd1 70%,#2dff78 100%);background-size:200% auto;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  animation:shimmer 4s linear infinite;filter:drop-shadow(0 0 28px rgba(45,255,120,.45));}
+@keyframes shimmer{to{background-position:200% center}}
+.tagline{color:var(--muted);font-size:12px;letter-spacing:3px;text-transform:uppercase;margin-bottom:36px;text-align:center;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:24px;padding:28px;width:100%;max-width:420px;
+  box-shadow:0 8px 40px rgba(45,255,120,.1),inset 0 1px 0 rgba(100,255,160,.07);}
+
+input[type="text"]{width:100%;background:rgba(45,255,120,.07);border:1px solid var(--border);border-radius:14px;
+  color:var(--text);font-family:'Nunito',sans-serif;font-size:16px;font-weight:600;padding:13px 18px;outline:none;
+  transition:border-color .2s,box-shadow .2s;margin-bottom:10px;}
+input[type="text"]:focus{border-color:var(--pink);box-shadow:0 0 0 3px rgba(45,255,120,.18);}
+input[type="text"]::placeholder{color:var(--muted);font-weight:400;}
+
+button{cursor:pointer;font-family:'Nunito',sans-serif;font-weight:800;border:none;border-radius:14px;
+  font-size:15px;padding:14px 24px;transition:all .18s;}
+button:active{transform:scale(.96)!important;}
+.btn-p{background:linear-gradient(135deg,#2dff78,#6bffab);color:#001a0c;width:100%;box-shadow:0 4px 20px rgba(45,255,120,.38);}
+.btn-p:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 28px rgba(45,255,120,.55);}
+.btn-p:disabled{background:linear-gradient(135deg,#1a5a38,#2a7a50);box-shadow:none;cursor:not-allowed;transform:none!important;color:rgba(0,0,0,.35);}
+.btn-s{background:rgba(45,255,120,.09);color:var(--text);width:100%;border:1px solid var(--border);margin-top:10px;}
+.btn-s:hover{background:rgba(45,255,120,.18);}
+.divider{display:flex;align-items:center;gap:12px;margin:16px 0;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:2px;}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border);}
+
+.room-code{font-family:'Bebas Neue',sans-serif;font-size:54px;letter-spacing:10px;color:var(--pink);line-height:1;text-shadow:0 0 28px rgba(45,255,120,.5);}
+.room-url{font-size:11px;color:var(--muted);word-break:break-all;margin-top:4px;}
+#qrcode{display:flex;justify-content:center;}
+#qrcode canvas{border-radius:10px;border:2px solid var(--border);}
+.players-list{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;min-height:40px;}
+.chip{background:rgba(45,255,120,.1);border:1px solid rgba(45,255,120,.28);border-radius:100px;padding:5px 12px;
+  font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;}
+.chip .dot{width:6px;height:6px;background:#30d158;border-radius:50%;}
+.sbar{background:rgba(45,255,120,.07);border:1px solid var(--border);border-radius:10px;padding:9px 16px;
+  font-size:13px;color:var(--muted);margin-bottom:12px;text-align:center;}
+.sbar b{color:var(--pink);}
+.lbl{font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--muted);font-weight:800;margin-bottom:8px;}
+
+.cimg{width:190px;height:190px;border-radius:50%;overflow:hidden;border:4px solid var(--pink);
+  box-shadow:0 0 30px rgba(45,255,120,.4),0 0 60px rgba(45,255,120,.12);margin:14px auto;
+  background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:68px;}
+.cimg img{width:100%;height:100%;object-fit:cover;}
+.cname{font-family:'Bebas Neue',sans-serif;font-size:40px;letter-spacing:3px;text-align:center;line-height:1.1;}
+
+.vbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px;}
+.vbtn{border-radius:16px;padding:14px 8px;font-size:13px;font-weight:800;border:2px solid transparent;
+  color:white;display:flex;flex-direction:column;align-items:center;gap:3px;transition:all .18s;}
+.vbtn .em{font-size:24px;}
+.vbtn.hs{background:linear-gradient(135deg,#2dff78,#1bd160);}
+.vbtn.sm{background:linear-gradient(135deg,#6bffab,#00c853);}
+.vbtn.pa{background:linear-gradient(135deg,#1a6b3a,#0d4a28);}
+.vbtn.hp{background:linear-gradient(135deg,#424242,#1a1a1a);}
+.vbtn:hover:not(:disabled){transform:scale(1.05);box-shadow:0 6px 20px rgba(0,0,0,.45);}
+.vbtn.sel{border-color:white;transform:scale(1.07);box-shadow:0 0 18px rgba(255,255,255,.22);}
+.vbtn:disabled{opacity:.5;cursor:default;}
+.vbtn.sel:disabled{opacity:1;}
+.vmsg{text-align:center;color:var(--pink2);font-size:14px;font-weight:700;margin-top:10px;}
+.wcnt{font-size:12px;color:var(--muted);text-align:center;margin-top:6px;}
+.pdots{display:flex;gap:5px;justify-content:center;margin-bottom:10px;flex-wrap:wrap;}
+.pdots .d{width:8px;height:8px;border-radius:50%;background:rgba(45,255,120,.18);}
+.pdots .d.done{background:var(--pink2);}
+.pdots .d.cur{background:var(--pink);box-shadow:0 0 8px var(--pink);}
+
+.rgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:480px;}
+.rbkt{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;}
+.rbkt h3{font-size:11px;font-weight:800;margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;}
+.rbkt.hs h3{color:#2dff78;}.rbkt.sm h3{color:#6bffab;}.rbkt.pa h3{color:#1a8a50;}.rbkt.hp h3{color:var(--muted);}
+.rname{font-size:13px;font-weight:700;background:rgba(255,255,255,.05);border-radius:8px;padding:4px 10px;margin-bottom:4px;}
+
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:200;
+  backdrop-filter:blur(6px);align-items:flex-end;justify-content:center;}
+.overlay.open{display:flex;}
+.panel{background:#001810;border:1px solid var(--border);border-top:1px solid rgba(45,255,120,.38);
+  border-radius:24px 24px 0 0;padding:28px;width:100%;max-width:580px;max-height:88vh;overflow-y:auto;}
+.phdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+.phdr h2{font-family:'Bebas Neue',sans-serif;font-size:30px;letter-spacing:2px;color:var(--pink);}
+.pcls{background:rgba(45,255,120,.15);border:1px solid var(--border);color:var(--text);border-radius:50%;
+  width:34px;height:34px;font-size:16px;display:flex;align-items:center;justify-content:center;}
+.pcls:hover{background:rgba(45,255,120,.3);}
+.cat-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+.cat-tab{background:rgba(45,255,120,.07);border:1px solid var(--border);border-radius:100px;
+  padding:5px 12px;font-size:11px;font-weight:800;color:var(--muted);cursor:pointer;transition:all .18s;white-space:nowrap;}
+.cat-tab:hover{border-color:var(--pink);color:var(--text);}
+.cat-tab.active{background:rgba(45,255,120,.2);border-color:var(--pink);color:var(--pink);}
+.panel-search{width:100%;background:rgba(45,255,120,.07);border:1px solid var(--border);border-radius:14px;
+  color:var(--text);font-family:'Nunito',sans-serif;font-size:14px;font-weight:600;padding:10px 16px;outline:none;
+  transition:border-color .2s;margin-bottom:12px;}
+.panel-search:focus{border-color:var(--pink);}
+.panel-search::placeholder{color:var(--muted);}
+.preset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px;margin-bottom:16px;}
+.pc{background:rgba(45,255,120,.06);border:2px dashed rgba(45,255,120,.25);border-radius:14px;
+  padding:9px 5px;text-align:center;transition:all .18s;position:relative;cursor:pointer;}
+.pc:hover{border-color:var(--pink2);background:rgba(45,255,120,.1);}
+.pc.has-img{border-style:solid;border-color:var(--pink);background:rgba(45,255,120,.1);}
+.pc.drag-over{border-color:#fff;background:rgba(45,255,120,.22);transform:scale(1.04);}
+.pc.hidden-preset{display:none;}
+.pc-img{width:50px;height:50px;border-radius:50%;object-fit:cover;margin:0 auto 5px;border:2px solid var(--pink);display:block;}
+.pc-empty{width:50px;height:50px;border-radius:50%;background:var(--card2);
+  display:flex;align-items:center;justify-content:center;margin:0 auto 5px;font-size:16px;
+  border:2px dashed rgba(45,255,120,.25);position:relative;}
+.pc-empty::after{content:'+';position:absolute;bottom:-1px;right:-1px;background:var(--pink);
+  border-radius:50%;width:15px;height:15px;font-size:11px;display:flex;align-items:center;justify-content:center;color:#001a0c;line-height:1;font-weight:900;}
+.pc p{font-size:9px;font-weight:800;word-break:break-word;line-height:1.3;color:var(--text);}
+.pc .sub{font-size:8px;color:var(--muted);margin-top:1px;}
+.pc .rem-btn{position:absolute;top:3px;left:3px;background:rgba(40,40,40,.9);border:1px solid rgba(255,255,255,.15);
+  border-radius:50%;width:17px;height:17px;color:#ff453a;font-size:10px;cursor:pointer;
+  display:none;align-items:center;justify-content:center;padding:0;font-weight:900;z-index:5;line-height:1;}
+.pc:hover .rem-btn{display:flex;}
+.pc .clr-btn{position:absolute;top:3px;right:3px;background:rgba(45,255,120,.85);border:none;
+  border-radius:50%;width:17px;height:17px;color:#001a0c;font-size:9px;cursor:pointer;
+  display:none;align-items:center;justify-content:center;padding:0;font-weight:900;z-index:5;}
+.pc.has-img:hover .clr-btn{display:flex;}
+.custom-row{display:flex;gap:8px;margin-bottom:12px;align-items:center;}
+.custom-row input{flex:1;margin-bottom:0;background:rgba(45,255,120,.07);border:1px solid var(--border);
+  border-radius:14px;color:var(--text);font-family:'Nunito',sans-serif;font-size:13px;font-weight:600;
+  padding:9px 13px;outline:none;}
+.custom-row input:focus{border-color:var(--pink);}
+.custom-row input::placeholder{color:var(--muted);}
+.custom-row button{flex-shrink:0;width:auto;padding:9px 13px;font-size:13px;}
+/* Image picker modal */
+.imgpick-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.95);z-index:500;
+  align-items:center;justify-content:center;padding:16px;}
+.imgpick-overlay.open{display:flex;}
+.imgpick-box{background:#001810;border:1px solid var(--border);border-radius:20px;
+  width:100%;max-width:520px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column;}
+.imgpick-hdr{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;}
+.imgpick-hdr h3{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:2px;color:var(--pink);flex:1;}
+.imgpick-close{background:rgba(45,255,120,.15);border:1px solid var(--border);color:var(--text);
+  border-radius:50%;width:30px;height:30px;font-size:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.imgpick-body{padding:16px 20px;overflow-y:auto;flex:1;}
+.imgpick-tabs{display:flex;gap:6px;margin-bottom:14px;}
+.imgpick-tab{flex:1;padding:8px;border-radius:10px;font-size:12px;font-weight:800;
+  background:rgba(45,255,120,.07);border:1px solid var(--border);color:var(--muted);cursor:pointer;text-align:center;}
+.imgpick-tab.active{background:rgba(45,255,120,.2);border-color:var(--pink);color:var(--pink);}
+.url-section{display:none;}
+.url-section.active{display:block;}
+.upload-section{display:none;}
+.upload-section.active{display:block;}
+.url-row{display:flex;gap:8px;margin-bottom:10px;}
+.url-row input{flex:1;margin-bottom:0;background:rgba(45,255,120,.07);border:1px solid var(--border);
+  border-radius:12px;color:var(--text);font-family:'Nunito',sans-serif;font-size:13px;padding:9px 12px;outline:none;}
+.url-row input:focus{border-color:var(--pink);}
+.url-row input::placeholder{color:var(--muted);}
+.url-row button{flex-shrink:0;width:auto;padding:9px 14px;font-size:13px;}
+.url-preview{width:100%;max-height:200px;border-radius:12px;object-fit:contain;display:none;margin-bottom:10px;border:1px solid var(--border);}
+.search-hint{font-size:12px;color:var(--muted);line-height:1.6;background:rgba(45,255,120,.05);
+  border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px;}
+.search-hint a{color:var(--pink2);text-decoration:none;}
+.search-hint b{color:var(--text);}
+.upload-dz{border:2px dashed rgba(45,255,120,.3);border-radius:12px;padding:28px 20px;
+  text-align:center;color:var(--muted);font-size:13px;cursor:pointer;transition:all .2s;position:relative;}
+.upload-dz:hover,.upload-dz.drag{border-color:var(--pink);background:rgba(45,255,120,.07);color:var(--text);}
+.upload-dz input[type=file]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;}
+.upload-dz-prev{width:80px;height:80px;border-radius:50%;object-fit:cover;margin:0 auto 8px;
+  border:3px solid var(--pink);display:none;}
+.save-img-btn{width:100%;margin-top:12px;}
+
+.fab{position:fixed;bottom:24px;right:24px;z-index:50;width:54px;height:54px;border-radius:50%;
+  background:linear-gradient(135deg,var(--pink),var(--pink2));color:#001a0c;font-size:22px;
+  box-shadow:0 4px 24px rgba(45,255,120,.55);display:none;align-items:center;justify-content:center;border:none;}
+.fab.on{display:flex;}
+.fab:hover{transform:scale(1.1)!important;}
+
+#toast{position:fixed;top:54px;left:50%;transform:translateX(-50%) translateY(-80px);
+  background:var(--card2);border:1px solid rgba(45,255,120,.35);border-radius:100px;
+  padding:10px 22px;font-size:13px;font-weight:700;z-index:999;transition:transform .3s ease;white-space:nowrap;pointer-events:none;}
+#toast.on{transform:translateX(-50%) translateY(0);}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.pulse{animation:pulse 1.6s infinite;}
+@media(max-width:400px){.vbtn .em{font-size:18px;}.vbtn{font-size:11px;padding:10px 4px;}}
+</style>
+</head>
+<body>
+
+<div id="banner" class="err"><div class="bdot"></div><span id="btxt">Connecting to Firebase...</span></div>
+
+<!-- HOME -->
+<div id="screen-home" class="screen active">
+  <div class="logo">SMASH<br>OR PASS</div>
+  <p class="tagline">💚 The ultimate group game</p>
+  <div class="card">
+    <input type="text" id="inp-name" placeholder="Your name..." maxlength="20">
+    <button class="btn-p" id="btn-create">🎮 Create Room (Host)</button>
+    <div class="divider">or join existing</div>
+    <input type="text" id="inp-code" placeholder="ROOM CODE"
+      style="text-transform:uppercase;letter-spacing:6px;text-align:center;font-family:'Bebas Neue',sans-serif;font-size:24px;">
+    <button class="btn-p" id="btn-join">Join Room →</button>
+  </div>
+</div>
+
+<!-- LOBBY -->
+<div id="screen-lobby" class="screen">
+  <div class="card" style="max-width:460px;">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:4px;">
+      <div>
+        <div class="lbl" style="margin-bottom:2px;">Room Code</div>
+        <div class="room-code" id="show-code">------</div>
+        <div class="room-url" id="show-url"></div>
+      </div>
+      <div id="qrcode" style="flex-shrink:0;margin-top:4px;"></div>
+    </div>
+    <div style="margin-top:16px;">
+      <div class="lbl">Players in Lobby</div>
+      <div class="players-list" id="list-lobby"></div>
+    </div>
+    <div class="sbar" id="sbar-lobby">Waiting for players...</div>
+    <button class="btn-p" id="btn-start" disabled>Start Game 💚</button>
+  </div>
+  <button class="fab on" id="fab-l">🌟</button>
+</div>
+
+<!-- WAITING -->
+<div id="screen-waiting" class="screen">
+  <div class="card" style="text-align:center;">
+    <div style="font-size:56px;margin-bottom:12px;" class="pulse">💚</div>
+    <h2 style="font-family:'Bebas Neue',sans-serif;font-size:32px;letter-spacing:3px;color:var(--pink);">WAITING FOR HOST</h2>
+    <p style="color:var(--muted);font-size:14px;margin-top:6px;">The game will start soon...</p>
+    <div class="players-list" id="list-waiting" style="margin-top:20px;justify-content:center;"></div>
+    <div class="sbar" id="sbar-waiting" style="margin-top:16px;">In lobby</div>
+  </div>
+</div>
+
+<!-- VOTE -->
+<div id="screen-vote" class="screen">
+  <div class="card" style="max-width:420px;">
+    <div class="pdots" id="pdots"></div>
+    <div class="cimg" id="vote-img">💚</div>
+    <div class="cname" id="vote-name">—</div>
+    <div class="vbtns">
+      <button class="vbtn hs" id="vb0"><span class="em">🔥</span>Hard Smash</button>
+      <button class="vbtn sm" id="vb1"><span class="em">😍</span>Smash</button>
+      <button class="vbtn pa" id="vb2"><span class="em">😐</span>Pass</button>
+      <button class="vbtn hp" id="vb3"><span class="em">🙅</span>Hard Pass</button>
+    </div>
+    <div class="vmsg" id="vmsg" style="display:none;">✅ Vote locked! Waiting for others...</div>
+    <div class="wcnt" id="wcnt"></div>
+  </div>
+  <button class="fab" id="fab-v">🌟</button>
+</div>
+
+<!-- RESULTS -->
+<div id="screen-results" class="screen">
+  <div style="width:100%;max-width:500px;">
+    <div style="text-align:center;margin-bottom:20px;">
+      <div class="cimg" id="res-img" style="width:130px;height:130px;font-size:50px;">💚</div>
+      <div class="cname" id="res-name" style="color:var(--pink);"></div>
+    </div>
+    <div class="rgrid" id="rgrid"></div>
+    <div style="text-align:center;margin-top:18px;">
+      <button class="btn-p" id="btn-next" style="max-width:280px;display:none;">Next Person 💚</button>
+      <button class="btn-s" id="btn-end"  style="max-width:280px;display:none;">End Game</button>
+    </div>
+  </div>
+  <button class="fab" id="fab-r">🌟</button>
+</div>
+
+<!-- GAME OVER -->
+<div id="screen-gameover" class="screen">
+  <div class="card" style="text-align:center;max-width:360px;">
+    <div style="font-size:72px;margin-bottom:8px;">💚</div>
+    <h1 style="font-family:'Bebas Neue',sans-serif;font-size:52px;letter-spacing:4px;color:var(--pink);">GAME OVER</h1>
+    <p style="color:var(--muted);margin:8px 0 24px;">Thanks for playing!</p>
+    <button class="btn-p" id="btn-again">Play Again 🔄</button>
+  </div>
+</div>
+
+<!-- PANEL -->
+<div class="overlay" id="panel">
+  <div class="panel">
+    <div class="phdr">
+      <h2>💚 PEOPLE</h2>
+      <button class="pcls" id="btn-pclose">✕</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.6;">
+      Click any card to add a photo. <b style="color:var(--pink)" id="enabled-count">0 ready</b> — only people with photos appear in game.
+      Hover a card to see remove (🗑) and clear photo (✕) buttons.
+    </div>
+    <div class="custom-row">
+      <input type="text" id="inp-custom" placeholder="Add custom name...">
+      <button class="btn-p" id="btn-custom-add" style="width:auto;">+ Add</button>
+    </div>
+    <input class="panel-search" type="text" id="panel-search" placeholder="🔍 Search people...">
+    <div class="cat-tabs" id="cat-tabs"></div>
+    <div id="preset-list"></div>
+  </div>
+</div>
+
+<!-- IMAGE PICKER MODAL -->
+<div class="imgpick-overlay" id="imgpick">
+  <div class="imgpick-box">
+    <div class="imgpick-hdr">
+      <h3 id="imgpick-title">Add Photo</h3>
+      <button class="imgpick-close" id="imgpick-close">✕</button>
+    </div>
+    <div class="imgpick-body">
+      <div class="imgpick-tabs">
+        <div class="imgpick-tab active" data-tab="upload">📁 Upload File</div>
+        <div class="imgpick-tab" data-tab="url">🔗 Paste URL</div>
+      </div>
+      <!-- Upload tab -->
+      <div class="upload-section active" id="tab-upload">
+        <div class="upload-dz" id="upload-dz">
+          <img class="upload-dz-prev" id="upload-prev" src="" alt="">
+          <div id="upload-txt">📸 Drop photo here or click to browse<br><span style="font-size:11px;margin-top:4px;display:block;">Drag from your desktop or file manager</span></div>
+          <input type="file" id="upload-file" accept="image/*">
+        </div>
+        <div style="margin-top:10px;font-size:12px;color:var(--muted);text-align:center;">
+          💡 Tip: Google the person, right-click their photo → Save Image, then drop it here
+        </div>
+      </div>
+      <!-- URL tab -->
+      <div class="url-section" id="tab-url">
+        <div class="search-hint">
+          <b>How to get an image URL:</b><br>
+          1. Open Google Images in another tab and search for the person<br>
+          2. Click an image → right-click the large image → <b>Copy image address</b><br>
+          3. Paste it below and click Load<br>
+          <br>
+          Or search here: <a id="google-link" href="#" target="_blank">🔍 Google Images →</a>
+        </div>
+        <div class="url-row">
+          <input type="text" id="url-inp" placeholder="Paste image URL here...">
+          <button class="btn-p" id="url-load-btn" style="width:auto;">Load</button>
+        </div>
+        <img class="url-preview" id="url-preview" src="" alt="preview" crossorigin="anonymous">
+        <div id="url-error" style="color:#ff453a;font-size:12px;display:none;margin-bottom:8px;"></div>
+      </div>
+      <button class="btn-p save-img-btn" id="save-img-btn" disabled>Save Photo ✨</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- Firebase Realtime Database -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+// ── Firebase ────────────────────────────────────────────
+firebase.initializeApp({
+  apiKey:            "AIzaSyCldH7Uqr0vOcVE_uFZCkKYZ4nfxnY1Xmw",
+  authDomain:        "smashorpassry.firebaseapp.com",
+  databaseURL:       "https://smashorpassry-default-rtdb.firebaseio.com",
+  projectId:         "smashorpassry",
+  storageBucket:     "smashorpassry.firebasestorage.app",
+  messagingSenderId: "158536132202",
+  appId:             "1:158536132202:web:fe279284df089e1bc44c13",
+  measurementId:     "G-380DB70ZF6"
+});
+var db = firebase.database();
+
+// ── Banner ──────────────────────────────────────────────
+var bannerEl = document.getElementById('banner');
+var btxtEl   = document.getElementById('btxt');
+var bannerTmr;
+
+function setBanner(ok, msg) {
+  clearTimeout(bannerTmr);
+  bannerEl.classList.remove('hide','ok','err');
+  bannerEl.classList.add(ok ? 'ok' : 'err');
+  btxtEl.textContent = msg || (ok ? '✓ Connected to Firebase' : '✗ Firebase disconnected');
+  if (ok) bannerTmr = setTimeout(function(){ bannerEl.classList.add('hide'); }, 2500);
+}
+
+db.ref('.info/connected').on('value', function(snap) {
+  setBanner(snap.val() === true);
+});
+
+// ── State ───────────────────────────────────────────────
+var S = { code:null, uid:null, name:null, isHost:false, celebs:[], voted:false, img:null, roomRef:null };
+
+// ── Helpers ─────────────────────────────────────────────
+function go(id) {
+  document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+  document.getElementById('screen-' + id).classList.add('active');
+}
+function toast(m) {
+  var el = document.getElementById('toast');
+  el.textContent = m; el.classList.add('on');
+  clearTimeout(el._t); el._t = setTimeout(function(){ el.classList.remove('on'); }, 3000);
+}
+function rnd6() {
+  var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  var r = '';
+  for (var i=0;i<6;i++) r += chars[Math.floor(Math.random()*chars.length)];
+  return r;
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).substring(2,7); }
+function rndPick(arr) { return arr[Math.floor(Math.random()*arr.length)]; }
+function shuf(arr) {
+  var a=arr.slice();
+  for(var i=a.length-1;i>0;i--){var j=0|Math.random()*(i+1);var t=a[i];a[i]=a[j];a[j]=t;}
+  return a;
+}
+
+// ── URL auto-fill ────────────────────────────────────────
+var qp = new URLSearchParams(location.search).get('room');
+if (qp) document.getElementById('inp-code').value = qp.toUpperCase();
+
+// No presets — all people are custom-added
+var PRESETS = [];
+var CATS = ['All','Custom'];
+
+function loadCelebs(cb) {
+  db.ref('celebs').once('value')
+    .then(function(snap){
+      var saved = snap.val() || {};
+      var merged = [];
+      // Only custom entries (no presets to merge)
+      Object.keys(saved).forEach(function(id){
+        if (id === '__removed__') return;
+        merged.push({id:id, name:saved[id].name||id, cat:saved[id].cat||'Custom', img:saved[id].img||null});
+      });
+      S.celebs = merged;
+      renderPanel();
+      if (cb) cb(S.celebs.filter(function(c){ return c.img; }));
+    })
+    .catch(function(e){
+      setBanner(false,'✗ Load error: '+e.message);
+      S.celebs = [];
+      renderPanel();
+      if (cb) cb([]);
+    });
+}
+
+function saveOneCeleb(celeb) {
+  db.ref('celebs/'+celeb.id).set({name:celeb.name, cat:celeb.cat, img:celeb.img||null});
+}
+function removeCeleb(id) {
+  db.ref('celebs/'+id).remove();
+  S.celebs = S.celebs.filter(function(c){ return c.id!==id; });
+  renderPanel();
+}
+function clearCelebImg(id) {
+  var celeb = S.celebs.find(function(c){ return c.id===id; });
+  if (!celeb) return;
+  celeb.img = null;
+  db.ref('celebs/'+id+'/img').set(null);
+  renderPanel();
+}
+
+function updateEnabledCount() {
+  var n = S.celebs.filter(function(c){ return c.img; }).length;
+  var el = document.getElementById('enabled-count');
+  if (el) el.textContent = n + ' ready';
+}
+
+// ── Panel render ──────────────────────────────────────────
+var activeCat = 'All';
+var searchQ   = '';
+
+function renderPanel() {
+  updateEnabledCount();
+  var tabsEl = document.getElementById('cat-tabs');
+  if (!tabsEl) return;
+  tabsEl.innerHTML = CATS.map(function(cat){
+    var n = cat==='All' ? S.celebs.length : S.celebs.filter(function(c){ return c.cat===cat; }).length;
+    return '<button class="cat-tab'+(activeCat===cat?' active':'')+'" data-cat="'+cat+'">'+cat+' '+n+'</button>';
+  }).join('');
+  tabsEl.querySelectorAll('.cat-tab').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      activeCat = btn.getAttribute('data-cat'); renderPanel();
+    });
+  });
+
+  var filtered = S.celebs.filter(function(c){
+    var catOk  = activeCat==='All' || c.cat===activeCat;
+    var srchOk = !searchQ || c.name.toLowerCase().indexOf(searchQ)!==-1;
+    return catOk && srchOk;
+  });
+
+  var listEl = document.getElementById('preset-list');
+  if (!listEl) return;
+  if (!filtered.length) {
+    listEl.innerHTML = '<p style="color:var(--muted);font-size:13px;text-align:center;padding:20px 0;">No people added yet — use the field above to add someone!</p>';
+    return;
+  }
+
+  listEl.innerHTML = '<div class="preset-grid">' + filtered.map(function(c){
+    return '<div class="pc'+(c.img?' has-img':'')+'" data-id="'+c.id+'">' +
+      '<button class="rem-btn" data-id="'+c.id+'" title="Remove permanently">🗑</button>' +
+      (c.img ? '<button class="clr-btn" data-id="'+c.id+'" title="Clear photo">✕</button>' : '') +
+      (c.img ? '<img class="pc-img" src="'+c.img+'" alt="'+c.name+'">' : '<div class="pc-empty">⭐</div>') +
+      '<p>'+c.name+'</p>' +
+      '<div class="sub">'+c.cat+'</div>' +
+    '</div>';
+  }).join('') + '</div>';
+
+  listEl.querySelectorAll('.rem-btn').forEach(function(btn){
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      var id = btn.getAttribute('data-id');
+      var celeb = S.celebs.find(function(c){ return c.id===id; });
+      if (celeb && confirm('Remove "'+celeb.name+'" permanently?')) removeCeleb(id);
+    });
+  });
+  listEl.querySelectorAll('.clr-btn').forEach(function(btn){
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      clearCelebImg(btn.getAttribute('data-id'));
+    });
+  });
+  listEl.querySelectorAll('.pc').forEach(function(card){
+    card.addEventListener('click', function(e){
+      if (e.target.classList.contains('rem-btn') || e.target.classList.contains('clr-btn')) return;
+      openImgPicker(card.getAttribute('data-id'));
+    });
+    card.addEventListener('dragover',  function(e){ e.preventDefault(); card.classList.add('drag-over'); });
+    card.addEventListener('dragleave', function(){   card.classList.remove('drag-over'); });
+    card.addEventListener('drop', function(e){
+      e.preventDefault(); card.classList.remove('drag-over');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleCelebImg(card.getAttribute('data-id'), e.dataTransfer.files[0]);
+      }
+    });
+  });
+}
+
+// ── Image picker modal ────────────────────────────────────
+var pickerTargetId = null;
+var pickerPendingImg = null;
+
+function openImgPicker(id) {
+  pickerTargetId  = id;
+  pickerPendingImg = null;
+  var celeb = S.celebs.find(function(c){ return c.id===id; });
+  document.getElementById('imgpick-title').textContent = celeb ? celeb.name : 'Add Photo';
+  var glink = document.getElementById('google-link');
+  if (glink && celeb) glink.href = 'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(celeb.name);
+  resetPicker();
+  document.getElementById('imgpick').classList.add('open');
+}
+function closeImgPicker() {
+  document.getElementById('imgpick').classList.remove('open');
+  pickerTargetId = null; pickerPendingImg = null;
+}
+function resetPicker() {
+  pickerPendingImg = null;
+  document.getElementById('save-img-btn').disabled = true;
+  document.getElementById('upload-prev').style.display = 'none';
+  document.getElementById('upload-txt').style.display  = '';
+  document.getElementById('upload-file').value = '';
+  document.getElementById('url-inp').value = '';
+  document.getElementById('url-preview').style.display = 'none';
+  document.getElementById('url-error').style.display   = 'none';
+  switchPickerTab('upload');
+}
+function switchPickerTab(tab) {
+  document.querySelectorAll('.imgpick-tab').forEach(function(t){
+    t.classList.toggle('active', t.getAttribute('data-tab')===tab);
+  });
+  document.getElementById('tab-upload').classList.toggle('active', tab==='upload');
+  document.getElementById('tab-url').classList.toggle('active',    tab==='url');
+}
+document.querySelectorAll('.imgpick-tab').forEach(function(tab){
+  tab.addEventListener('click', function(){ switchPickerTab(tab.getAttribute('data-tab')); });
+});
+document.getElementById('imgpick-close').addEventListener('click', closeImgPicker);
+document.getElementById('imgpick').addEventListener('click', function(e){
+  if (e.target===document.getElementById('imgpick')) closeImgPicker();
+});
+
+var udz = document.getElementById('upload-dz');
+var ufi = document.getElementById('upload-file');
+udz.addEventListener('dragover',  function(e){ e.preventDefault(); udz.classList.add('drag'); });
+udz.addEventListener('dragleave', function(){   udz.classList.remove('drag'); });
+udz.addEventListener('drop', function(e){
+  e.preventDefault(); udz.classList.remove('drag');
+  if (e.dataTransfer.files[0]) processPickerFile(e.dataTransfer.files[0]);
+});
+ufi.addEventListener('change', function(e){ if (e.target.files[0]) processPickerFile(e.target.files[0]); });
+
+function processPickerFile(file) {
+  var r = new FileReader();
+  r.onload = function(ev){
+    var img = new Image();
+    img.onload = function(){
+      var canvas=document.createElement('canvas'),M=320,w=img.width,h=img.height;
+      if(w>h){if(w>M){h=h*M/w;w=M;}}else{if(h>M){w=w*M/h;h=M;}}
+      canvas.width=w; canvas.height=h;
+      canvas.getContext('2d').drawImage(img,0,0,w,h);
+      pickerPendingImg = canvas.toDataURL('image/jpeg',.78);
+      var prev=document.getElementById('upload-prev');
+      prev.src=pickerPendingImg; prev.style.display='block';
+      document.getElementById('upload-txt').style.display='none';
+      document.getElementById('save-img-btn').disabled=false;
+    };
+    img.src=ev.target.result;
+  };
+  r.readAsDataURL(file);
+}
+
+document.getElementById('url-load-btn').addEventListener('click', function(){
+  var url = document.getElementById('url-inp').value.trim();
+  if (!url) return;
+  var errEl  = document.getElementById('url-error');
+  var prevEl = document.getElementById('url-preview');
+  errEl.style.display='none'; prevEl.style.display='none';
+  document.getElementById('save-img-btn').disabled=true;
+  pickerPendingImg=null;
+  var img = new Image();
+  img.crossOrigin='anonymous';
+  img.onload = function(){
+    try {
+      var canvas=document.createElement('canvas'),M=320,w=img.width||320,h=img.height||320;
+      if(w>h){if(w>M){h=h*M/w;w=M;}}else{if(h>M){w=w*M/h;h=M;}}
+      canvas.width=w; canvas.height=h;
+      canvas.getContext('2d').drawImage(img,0,0,w,h);
+      pickerPendingImg=canvas.toDataURL('image/jpeg',.78);
+      prevEl.src=pickerPendingImg; prevEl.style.display='block';
+      document.getElementById('save-img-btn').disabled=false;
+    } catch(e) {
+      pickerPendingImg='__url__:'+url;
+      prevEl.src=url; prevEl.style.display='block';
+      document.getElementById('save-img-btn').disabled=false;
+      errEl.textContent='⚠️ Saved as URL (CORS restriction). Works for display but not all hosts allow it.';
+      errEl.style.display='block';
+    }
+  };
+  img.onerror = function(){
+    errEl.textContent='❌ Could not load image. Try a different URL or use the upload tab.';
+    errEl.style.display='block';
+  };
+  img.src = url;
+});
+
+document.getElementById('save-img-btn').addEventListener('click', function(){
+  if (!pickerTargetId || !pickerPendingImg) return;
+  var celeb = S.celebs.find(function(c){ return c.id===pickerTargetId; });
+  if (!celeb) return;
+  if (pickerPendingImg.indexOf('__url__:')===0) {
+    celeb.img = pickerPendingImg.replace('__url__:','');
+  } else {
+    celeb.img = pickerPendingImg;
+  }
+  saveOneCeleb(celeb);
+  renderPanel();
+  closeImgPicker();
+  toast('✨ Photo saved for '+celeb.name+'!');
+});
+
+function handleCelebImg(id, file) {
+  var celeb = S.celebs.find(function(c){ return c.id===id; });
+  if (!celeb) return;
+  var r=new FileReader();
+  r.onload=function(ev){
+    var img=new Image();
+    img.onload=function(){
+      var canvas=document.createElement('canvas'),M=300,w=img.width,h=img.height;
+      if(w>h){if(w>M){h=h*M/w;w=M;}}else{if(h>M){w=w*M/h;h=M;}}
+      canvas.width=w; canvas.height=h;
+      canvas.getContext('2d').drawImage(img,0,0,w,h);
+      celeb.img=canvas.toDataURL('image/jpeg',.78);
+      saveOneCeleb(celeb);
+      renderPanel();
+      toast('✨ '+celeb.name+' photo saved!');
+    };
+    img.src=ev.target.result;
+  };
+  r.readAsDataURL(file);
+}
+
+// ── Panel search ──────────────────────────────────────────
+document.getElementById('panel-search').addEventListener('input', function(e){
+  searchQ = e.target.value.trim().toLowerCase(); renderPanel();
+});
+
+// ── Custom add ────────────────────────────────────────────
+document.getElementById('btn-custom-add').addEventListener('click', function(){
+  var name=document.getElementById('inp-custom').value.trim();
+  if (!name){ toast('Enter a name!'); return; }
+  var newId='custom-'+uid();
+  var celeb={id:newId,name:name,cat:'Custom',img:null};
+  S.celebs.push(celeb);
+  saveOneCeleb(celeb);
+  document.getElementById('inp-custom').value='';
+  activeCat='All'; searchQ='';
+  document.getElementById('panel-search').value='';
+  renderPanel();
+  toast('Added '+name+' — click their card to add a photo!');
+});
+
+// ── Panel open/close ──────────────────────────────────────
+function openPanel()  { loadCelebs(); document.getElementById('panel').classList.add('open'); }
+function closePanel() { document.getElementById('panel').classList.remove('open'); }
+document.getElementById('btn-pclose').addEventListener('click', closePanel);
+document.getElementById('panel').addEventListener('click', function(e){
+  if (e.target===document.getElementById('panel')) closePanel();
+});
+['fab-l','fab-v','fab-r'].forEach(function(id){
+  document.getElementById(id).addEventListener('click', openPanel);
+});
+
+// ── Create Room ──────────────────────────────────────────
+document.getElementById('btn-create').addEventListener('click', function(){
+  var name = document.getElementById('inp-name').value.trim();
+  if (!name) { toast('Enter your name first!'); return; }
+
+  S.name = name; S.uid = uid(); S.isHost = true; S.code = rnd6();
+
+  var roomData = {
+    host:    S.uid,
+    status:  'lobby',
+    players: {},
+    votes:   {},
+    playedIds: {},
+    currentCeleb: null
+  };
+  roomData.players[S.uid] = { name: name };
+
+  db.ref('rooms/' + S.code).set(roomData)
+    .then(function(){
+      document.getElementById('show-code').textContent = S.code;
+      var url = location.origin + location.pathname + '?room=' + S.code;
+      document.getElementById('show-url').textContent = url;
+      var qd = document.getElementById('qrcode'); qd.innerHTML = '';
+      var qrImg = document.createElement('img');
+      qrImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=96x96&bgcolor=001e16&color=2dff78&data=' + encodeURIComponent(url);
+      qrImg.style.cssText = 'border-radius:10px;border:2px solid rgba(45,255,120,0.22);width:96px;height:96px;';
+      qrImg.alt = 'QR Code';
+      qd.appendChild(qrImg);
+      go('lobby');
+      loadCelebs();
+      subRoom();
+    })
+    .catch(function(e){
+      console.error('Create room error:', e);
+      toast('Error creating room: ' + e.message);
+    });
+});
+
+// ── Join Room ────────────────────────────────────────────
+document.getElementById('btn-join').addEventListener('click', function(){
+  var name = document.getElementById('inp-name').value.trim();
+  var code = document.getElementById('inp-code').value.trim().toUpperCase();
+  if (!name) { toast('Enter your name first!'); return; }
+  if (code.length < 4) { toast('Enter the room code!'); return; }
+
+  db.ref('rooms/' + code).once('value')
+    .then(function(snap){
+      if (!snap.val()) { toast('Room not found!'); return; }
+      S.name = name; S.uid = uid(); S.code = code; S.isHost = false;
+      return db.ref('rooms/'+code+'/players/'+S.uid).set({ name: name });
+    })
+    .then(function(){
+      if (!S.code) return;
+      loadCelebs();
+      go('waiting');
+      subRoom();
+    })
+    .catch(function(e){ toast('Error: '+e.message); });
+});
+
+// ── Subscribe to room ────────────────────────────────────
+function subRoom() {
+  if (S.roomRef) S.roomRef.off();
+  S.roomRef = db.ref('rooms/' + S.code);
+  S.roomRef.on('value', function(snap){
+    var r = snap.val();
+    if (r) onRoom(r);
+  }, function(e){
+    setBanner(false, '✗ Lost connection: ' + e.message);
+  });
+}
+
+function onRoom(r) {
+  var players = r.players || {};
+  var ids     = Object.keys(players);
+  var n       = ids.length;
+
+  var chips = ids.map(function(id){
+    return '<div class="chip"><span class="dot"></span>'+players[id].name+(id===r.host?' 👑':'')+'</div>';
+  }).join('');
+  ['list-lobby','list-waiting'].forEach(function(eid){
+    var el = document.getElementById(eid); if (el) el.innerHTML = chips;
+  });
+
+  if (r.status === 'lobby') {
+    var sl = document.getElementById('sbar-lobby');
+    if (sl) sl.innerHTML = '<b>'+n+'</b> player'+(n!==1?'s':'')+' in lobby';
+    var sw = document.getElementById('sbar-waiting');
+    if (sw) sw.innerHTML = '<b>'+n+'</b> player'+(n!==1?'s':'')+' waiting';
+    var bs = document.getElementById('btn-start');
+    bs.disabled = (n < 1);
+    bs.textContent = 'Start Game 💚 ('+n+' player'+(n!==1?'s':'')+')';
+  }
+
+  if (r.status === 'voting') {
+    var celeb = r.currentCeleb; if (!celeb) return;
+    go('vote');
+    if (S.isHost) document.getElementById('fab-v').classList.add('on');
+
+    var played = r.playedIds ? Object.keys(r.playedIds).length : 0;
+    var total  = Math.max(S.celebs.length, played);
+    var dh='';
+    for(var i=0;i<total;i++){
+      dh += '<div class="d'+(i<played-1?' done':i===played-1?' cur':'')+'"></div>';
+    }
+    document.getElementById('pdots').innerHTML = dh;
+
+    document.getElementById('vote-name').textContent = celeb.name;
+    var vi = document.getElementById('vote-img');
+    vi.innerHTML = celeb.img ? '<img src="'+celeb.img+'" alt="'+celeb.name+'">' : '💚';
+
+    var votes  = r.votes || {};
+    var myVote = votes[S.uid];
+    document.querySelectorAll('.vbtn').forEach(function(b){
+      b.classList.remove('sel'); b.disabled = !!myVote;
+    });
+    if (myVote) {
+      S.voted = true;
+      document.getElementById('vmsg').style.display = 'block';
+      var vmap = {'hard-smash':'vb0','smash':'vb1','pass':'vb2','hard-pass':'vb3'};
+      var sel  = document.getElementById(vmap[myVote]);
+      if (sel) sel.classList.add('sel');
+    } else {
+      S.voted = false;
+      document.getElementById('vmsg').style.display = 'none';
+    }
+
+    var vc = Object.keys(votes).length;
+    document.getElementById('wcnt').textContent = vc+'/'+n+' voted';
+
+    if (S.isHost && vc >= n && n > 0) {
+      setTimeout(function(){
+        db.ref('rooms/'+S.code+'/status').set('results');
+      }, 700);
+    }
+  }
+
+  if (r.status === 'results')  showResults(r);
+  if (r.status === 'gameover') go('gameover');
+}
+
+// ── Vote buttons ─────────────────────────────────────────
+[['vb0','hard-smash'],['vb1','smash'],['vb2','pass'],['vb3','hard-pass']].forEach(function(pair){
+  document.getElementById(pair[0]).addEventListener('click', function(){
+    if (S.voted) return;
+    S.voted = true;
+    document.getElementById('vmsg').style.display = 'block';
+    document.querySelectorAll('.vbtn').forEach(function(b){ b.disabled = true; });
+    document.getElementById(pair[0]).classList.add('sel');
+    db.ref('rooms/'+S.code+'/votes/'+S.uid).set(pair[1])
+      .catch(function(e){ toast('Vote error: '+e.message); });
+  });
+});
+
+// ── Results ──────────────────────────────────────────────
+function showResults(r) {
+  go('results');
+  document.getElementById('btn-next').style.display = S.isHost ? '' : 'none';
+  document.getElementById('btn-end').style.display  = S.isHost ? '' : 'none';
+  if (S.isHost) document.getElementById('fab-r').classList.add('on');
+
+  var c = r.currentCeleb; if (!c) return;
+  document.getElementById('res-name').textContent = c.name;
+  var ri = document.getElementById('res-img');
+  ri.innerHTML = c.img ? '<img src="'+c.img+'" alt="'+c.name+'">' : '💚';
+
+  var votes   = r.votes   || {};
+  var players = r.players || {};
+  var bkts    = {hs:[],sm:[],pa:[],hp:[]};
+  var vmap    = {'hard-smash':'hs','smash':'sm','pass':'pa','hard-pass':'hp'};
+  Object.keys(votes).forEach(function(pid){
+    var k = vmap[votes[pid]]; if (!k) return;
+    bkts[k].push(players[pid] ? players[pid].name : '?');
+  });
+  var labels = {hs:'🔥 Hard Smash',sm:'😍 Smash',pa:'😐 Pass',hp:'🙅 Hard Pass'};
+  var html='';
+  ['hs','sm','pa','hp'].forEach(function(k){
+    html += '<div class="rbkt '+k+'"><h3>'+labels[k]+'</h3>';
+    bkts[k].length
+      ? bkts[k].forEach(function(nm){ html += '<div class="rname">'+nm+'</div>'; })
+      : (html += '<div style="color:var(--muted);font-size:12px;">—</div>');
+    html += '</div>';
+  });
+  document.getElementById('rgrid').innerHTML = html;
+}
+
+// ── Start game ───────────────────────────────────────────
+document.getElementById('btn-start').addEventListener('click', function(){
+  loadCelebs(function(celebs){
+    var ready = celebs.filter(function(c){ return c.img; });
+    if (!ready.length) { toast('Add people with photos first! Tap 🌟'); return; }
+    var first = rndPick(shuf(ready));
+    var played = {}; played[first.id] = true;
+    db.ref('rooms/'+S.code).update({
+      status:       'voting',
+      currentCeleb: first,
+      playedIds:    played,
+      votes:        {}
+    }).catch(function(e){ toast('Start error: '+e.message); });
+  });
+});
+
+// ── Next ─────────────────────────────────────────────────
+document.getElementById('btn-next').addEventListener('click', function(){
+  db.ref('rooms/'+S.code).once('value').then(function(snap){
+    var r       = snap.val();
+    var played  = r.playedIds || {};
+    loadCelebs(function(celebs){
+      var rem = celebs.filter(function(c){ return !played[c.id]; });
+      if (!rem.length) {
+        db.ref('rooms/'+S.code+'/status').set('gameover'); return;
+      }
+      var next = rndPick(rem);
+      played[next.id] = true;
+      db.ref('rooms/'+S.code).update({
+        status:       'voting',
+        currentCeleb: next,
+        playedIds:    played,
+        votes:        {}
+      }).catch(function(e){ toast('Error: '+e.message); });
+    });
+  });
+});
+
+// ── End / Restart ─────────────────────────────────────────
+document.getElementById('btn-end').addEventListener('click', function(){
+  db.ref('rooms/'+S.code+'/status').set('gameover');
+});
+document.getElementById('btn-again').addEventListener('click', function(){
+  location.reload();
+});
+
+// ── Init ──────────────────────────────────────────────────
+loadCelebs();
+</script>
+</body>
+</html>
